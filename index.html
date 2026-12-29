@@ -75,9 +75,11 @@ button{font:inherit;color:#fff;border:0;cursor:pointer;-webkit-tap-highlight-col
 .ctl.on{background:#e8467ecc}
 #L{left:12px}#R{left:98px}#G{right:12px;height:96px;background:#19a06b88;font-size:18px}#B{right:98px;font-size:15px;width:70px}#D{right:12px;bottom:128px;height:66px;width:96px;background:#e8467e88;font-size:14px}
 .short #speed{bottom:10px}.short #D{bottom:126px}
-#wheelCtl{display:none;position:absolute;left:14px;bottom:18px;width:132px;height:132px;border:9px solid #ffffff88;border-radius:50%;background:radial-gradient(circle,#ffffff22 0 18%,#1118 19% 100%);pointer-events:auto;touch-action:none;box-shadow:0 2px 12px #0008}
-#wheelCtl:before,#wheelCtl:after{content:"";position:absolute;background:#ffffffaa;border-radius:4px;left:50%;top:8%;width:7px;height:84%;transform:translateX(-50%)}
-#wheelCtl:after{transform:translateX(-50%) rotate(90deg);height:7px;width:84%;top:50%}
+#wheelCtl{display:none;position:absolute;left:14px;bottom:18px;width:144px;height:144px;border:0;border-radius:50%;background:radial-gradient(circle,#ffffff16 0 48%,transparent 49%);pointer-events:auto;touch-action:none;box-shadow:0 3px 14px #0007}
+#wheelFace{position:absolute;inset:5px;border:10px solid #e9edf0cc;border-radius:50%;background:radial-gradient(circle at 50% 50%,#30343bcc 0 16%,#111a 17% 100%);box-shadow:inset 0 0 0 2px #ffffff55;transform:rotate(0deg);will-change:transform}
+#wheelFace:before,#wheelFace:after{content:"";position:absolute;background:linear-gradient(90deg,#aeb6bd,#f5f7f8,#8d969e);border-radius:5px;left:50%;top:9%;width:10px;height:82%;transform:translateX(-50%)}
+#wheelFace:after{top:50%;width:72%;height:10px;transform:translate(-50%,-50%)}
+#wheelHub{position:absolute;left:50%;top:50%;width:27px;height:27px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#f4f4f4,#70777d 65%,#25282c);border:2px solid #d9dfe4}
 #hud.wheelMode #wheelCtl{display:block}#hud.wheelMode #L,#hud.wheelMode #R{display:none}
 </style>
 <div id="hud" class="hide">
@@ -86,7 +88,7 @@ button{font:inherit;color:#fff;border:0;cursor:pointer;-webkit-tap-highlight-col
 <canvas id="map" width="208" height="208"></canvas>
 <button id="pause">☰ Menü</button>
 <div id="speed"></div>
-<button class="ctl" id="L">◀</button><button class="ctl" id="R">▶</button><div id="wheelCtl" aria-label="Direksiyon"></div>
+<button class="ctl" id="L">◀</button><button class="ctl" id="R">▶</button><div id="wheelCtl" aria-label="Direksiyon"><div id="wheelFace"><div id="wheelHub"></div></div></div>
 <button class="ctl" id="B">FREN</button><button class="ctl" id="D">EL FRENİ</button><button class="ctl" id="G">GAZ</button>
 </div>
 
@@ -142,7 +144,7 @@ const SKY=0xb9c7d5;
 scene.background=new THREE.Color(SKY);
 scene.fog=new THREE.Fog(SKY,85,430);
 // tüm dokular açılışta tuvale çizilir (indirme yok)
-function tex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t}
+function tex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());return t}
 const TR=(()=>{let s=99;return()=>(s=(s*16807)%2147483647)/2147483647})();
 function speck(g,w,h,n,min,max,a,size){for(let i=0;i<n;i++){const v=min+TR()*(max-min)|0;g.fillStyle='rgba('+v+','+v+','+v+','+a+')';g.fillRect(TR()*w,TR()*h,1+TR()*size,1+TR()*size)}}
 const roadT=tex(512,1024,(g,w,h)=>{g.fillStyle='#34383a';g.fillRect(0,0,w,h);speck(g,w,h,26000,35,125,.34,2);
@@ -179,7 +181,7 @@ const envT=(()=>{const es=new THREE.Scene();es.add(new THREE.Mesh(sky.geometry,s
 scene.add(new THREE.HemisphereLight(0xd7e5f4,0x4a493e,.88));
 const sun=new THREE.DirectionalLight(0xffe2bd,2.0);sun.position.set(-1,.9,.6);scene.add(sun,sun.target);
 // gölge yalnızca aracın çevresinde hesaplanır (ucuz)
-sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:140});sun.shadow.camera.updateProjectionMatrix();
+sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:140});sun.shadow.camera.updateProjectionMatrix();
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 // Daha doğal kontrast ve parlak yüzey geçişleri
 renderer.outputEncoding=THREE.sRGBEncoding;
@@ -423,7 +425,7 @@ function turn(i){const a=path[(i-4+N)%N],b=path[(i+4)%N];return a.tx*b.tz-a.tz*b
 
 /* ---------- oyun durumu ---------- */
 let car=null,playing=false,P={},mapBase=null;
-const input={L:0,R:0,B:0,D:0,G:0};
+const input={L:0,R:0,B:0,D:0,G:0,axis:0};
 let total=0,combo=0,mult=1,driftT=0,idle=0,dist=0,msgT=0;
 function setCar(){if(car){scene.remove(car);car.traverse(o=>{if(o.geometry&&![boxG,wheelG,rimG,hubG,discG,blobG].includes(o.geometry))o.geometry.dispose()})}car=makeCar(CARS[sel.car],COLORS[sel.col]);car.rotation.order='YXZ';scene.add(car)}
 function spawn(){
@@ -435,8 +437,9 @@ function crash(t){if(combo>50)msg(t+' Kombo gitti','#ff7b7b');combo=0;mult=1;dri
 
 function update(dt){
  const c=CARS[sel.car];
- const steerIn=(input.L?1:0)-(input.R?1:0);
- P.steer+=(steerIn-P.steer)*Math.min(1,dt*(steerIn?5:8));
+ const steerIn=Math.max(-1,Math.min(1,(input.L?1:0)-(input.R?1:0)+input.axis));
+ const steeringRate=8.5-Math.min(2.2,Math.hypot(P.vx,P.vz)*.035);
+ P.steer+=(steerIn-P.steer)*(1-Math.exp(-steeringRate*dt));
  const fx=Math.sin(P.h),fz=Math.cos(P.h);
  let vf=P.vx*fx+P.vz*fz,vs=P.vx*fz-P.vz*fx; // ileri ve yanal (sola +) hız
  const speed=Math.hypot(P.vx,P.vz);
@@ -447,12 +450,12 @@ function update(dt){
  for(let k=0;k<n;k++){
   const beta=vf>2?Math.atan2(vs,vf):0;
   // ön tekerlek: oyuncu girişi + otomatik karşı direksiyon
-  const lock=.62/(1+Math.max(0,vf-12)*.022);
+  const lock=.58/(1+Math.max(0,vf-10)*.026);
   // drift durumu: el freniyle (ya da büyük kaymayla) başlar, gaz + yön ile sürer
   if(hand&&speed>7)P.drifting=true;else if(Math.abs(beta)>.4&&gas&&Math.abs(P.steer)>.5)P.drifting=true;
   else if(!gas||speed<7||Math.abs(P.steer)<.3&&Math.abs(beta)<.22)P.drifting=false;
   const counter=P.drifting?(Math.abs(P.steer)>.3?.75:1):.6;
-  P.delta=Math.max(-.85,Math.min(.85,P.steer*lock*(P.drifting?.45:1)+beta*counter));
+  P.delta=Math.max(-.78,Math.min(.78,P.steer*lock*(P.drifting?.52:1)+beta*counter*.82));
   // ağırlık aktarımı: gazda arkaya, frende öne
   const shift=input.B?.11:-.07*P.thr;
   const difficulty=DIFF[sel.diff],mu=(7.2+c.g*1.05)*difficulty.grip,Wf=.5+shift,Wr=.5-shift;
@@ -472,9 +475,9 @@ function update(dt){
   vs+=(ay-P.r*vf)*h;
   P.r+=(Ff*Math.cos(P.delta)-Fr)*1.25/2.1*h;
   // drift açısı yardımı: tuşla hedef açı tutulur, yön bırakılınca araç toparlar
-  if(P.drifting&&!hand)P.r+=(beta+P.steer*(.42+c.d*(c.awd?.012:.027))*difficulty.assist)*7*h;
-  else if(!P.drifting&&vf>3)P.r+=beta*4*h;
-  P.r*=Math.exp(-((P.drifting?2:1.3)+Math.max(0,Math.abs(beta)-.95)*14)*h); // spin önleme
+  if(P.drifting&&!hand)P.r+=(beta*.72+P.steer*(.34+c.d*(c.awd?.010:.021))*difficulty.assist)*5.8*h;
+  else if(!P.drifting&&vf>3)P.r+=beta*3.4*h;
+  P.r*=Math.exp(-((P.drifting?2.7:1.65)+Math.max(0,Math.abs(beta)-.88)*17)*h); // spin önleme
   // çok düşük hızda basit dönüş (titremesin)
   const low=Math.min(1,Math.max(0,(Math.hypot(vf,vs)-2)/6));
   if(low<1){const w=(1-low)*Math.min(1,h*18);P.r+=(vf*Math.tan(P.steer*.55)/2.5-P.r)*w;vs*=1-w}
@@ -599,7 +602,7 @@ $('settingsBtn').onclick=()=>{$('settingsPanel').classList.toggle('open');$('set
 const swap=d=>{sel.car=(sel.car+d+CARS.length)%CARS.length;store.set('car2',sel.car);setCar();menu()};
 $('prev').onclick=()=>swap(-1);$('next').onclick=()=>swap(1);
 $('go').onclick=()=>{applyControlMode();snd.init();if(snd.x)snd.x.resume();spawn();total=0;combo=0;mult=1;driftT=0;playing=true;$('menu').classList.add('hide');$('hud').classList.remove('hide');camPos=null;msg('Gaza bas, virajda EL FRENİ ile kaydır')};
-$('pause').onclick=()=>{bank();playing=false;snd.quiet();for(const k in input)input[k]=0;$('hud').classList.add('hide');$('menu').classList.remove('hide');menu()};
+$('pause').onclick=()=>{bank();playing=false;snd.quiet();for(const k in input)input[k]=0;wheelAngle=0;paintWheel();$('hud').classList.add('hide');$('menu').classList.remove('hide');menu()};
 
 /* ---------- kontroller ---------- */
 for(const k of['L','R','B','D','G']){
@@ -607,11 +610,15 @@ for(const k of['L','R','B','D','G']){
  e.addEventListener('pointerdown',ev=>{ev.preventDefault();try{e.setPointerCapture(ev.pointerId)}catch(_){}set(1)});
  for(const t of['pointerup','pointercancel','lostpointercapture'])e.addEventListener(t,()=>set(0));
 }
-const wheel=$('wheelCtl');
-function wheelSteer(ev){const r=wheel.getBoundingClientRect(),cx=r.left+r.width/2,half=r.width*.42,x=(ev.clientX-cx)/half;input.L=x<-.12?1:0;input.R=x>.12?1:0;wheel.style.transform='rotate('+Math.max(-135,Math.min(135,x*95))+'deg)'}
-wheel.addEventListener('pointerdown',ev=>{ev.preventDefault();wheel.setPointerCapture(ev.pointerId);wheelSteer(ev)});
-wheel.addEventListener('pointermove',ev=>{if(ev.buttons)wheelSteer(ev)});
-for(const t of ['pointerup','pointercancel','lostpointercapture'])wheel.addEventListener(t,()=>{input.L=0;input.R=0;wheel.style.transform='rotate(0deg)'});
+const wheel=$('wheelCtl'),wheelFace=$('wheelFace');
+let wheelAngle=0,wheelStartPointer=0,wheelStartAngle=0,wheelActive=false,wheelPointer=null;
+function pointerAngle(ev){const r=wheel.getBoundingClientRect();return Math.atan2(ev.clientY-(r.top+r.height/2),ev.clientX-(r.left+r.width/2));}
+function wrapAngle(a){while(a>Math.PI)a-=Math.PI*2;while(a< -Math.PI)a+=Math.PI*2;return a;}
+function paintWheel(){wheelFace.style.transform='rotate('+wheelAngle+'deg)';input.axis=Math.max(-1,Math.min(1,wheelAngle/125));}
+wheel.addEventListener('pointerdown',ev=>{ev.preventDefault();wheel.setPointerCapture(ev.pointerId);wheelPointer=ev.pointerId;wheelActive=true;wheelStartPointer=pointerAngle(ev);wheelStartAngle=wheelAngle;});
+wheel.addEventListener('pointermove',ev=>{if(!wheelActive||ev.pointerId!==wheelPointer)return;ev.preventDefault();const delta=wrapAngle(pointerAngle(ev)-wheelStartPointer);wheelAngle=Math.max(-125,Math.min(125,wheelStartAngle+delta*180/Math.PI));paintWheel();});
+function releaseWheel(){wheelActive=false;wheelPointer=null;}
+for(const t of ['pointerup','pointercancel','lostpointercapture'])wheel.addEventListener(t,releaseWheel);
 const KEYS={ArrowLeft:'L',a:'L',ArrowRight:'R',d:'R',ArrowDown:'B',s:'B',' ':'D',Shift:'D',ArrowUp:'G',w:'G'};
 for(const[t,v]of[['keydown',1],['keyup',0]])addEventListener(t,e=>{const k=KEYS[e.key.length>1?e.key:e.key.toLowerCase()];if(k){input[k]=v;e.preventDefault()}});
 addEventListener('contextmenu',e=>e.preventDefault());
@@ -623,6 +630,7 @@ function loop(now){
  requestAnimationFrame(loop);
  const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;
  if(playing){
+  if(sel.control===1&&!wheelActive){wheelAngle*=Math.exp(-7.5*dt);if(Math.abs(wheelAngle)<.35)wheelAngle=0;paintWheel();}
   cam.clearViewOffset();update(dt);
   const speed=Math.hypot(P.vx,P.vz);
   let va=speed>4?Math.atan2(P.vx,P.vz):P.h,d=va-P.h;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)>1.6)d=0;
