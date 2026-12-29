@@ -54,6 +54,8 @@ button{font:inherit;color:#fff;border:0;cursor:pointer;-webkit-tap-highlight-col
 <div class="settingTitle">GRAFİK KALİTESİ</div><div class="row" id="quals"></div>
 <div class="settingTitle">SÜRÜŞ ZORLUĞU</div><div class="row" id="difficulties"></div>
 <div class="settingTitle">KONTROL TÜRÜ</div><div class="row" id="controlModes"></div>
+<div class="settingTitle">KONTROL BOYUTU</div><div class="row" id="controlSizes"></div>
+<div class="settingTitle">KONTROL GÖRÜNÜMÜ</div><div class="row" id="controlSkins"></div>
 </div>
 <button id="go">SÜRMEYE BAŞLA</button>
 <div id="best"></div>
@@ -62,34 +64,50 @@ button{font:inherit;color:#fff;border:0;cursor:pointer;-webkit-tap-highlight-col
 
 <style>
 #hud{position:absolute;inset:0;pointer-events:none;text-shadow:0 1px 4px #000}
-#score{position:absolute;top:10px;left:12px;font-size:24px;font-weight:800}
-#score small{display:block;font-size:11px;font-weight:400;opacity:.85}
-#drift{position:absolute;top:17%;width:100%;text-align:center;font-size:30px;font-weight:900;font-style:italic;color:#ffd35c}
-#drift small{display:block;font-size:13px;color:#fff}
+#score{position:absolute;top:12px;left:12px;min-width:132px;padding:9px 14px;border:1px solid #ffd86b99;border-radius:15px;background:linear-gradient(135deg,#101827eF,#30203be8);box-shadow:0 6px 22px #0008,inset 0 1px #ffffff35;pointer-events:none}
+#score:before{content:"DRIFT SCORE";display:block;font-size:9px;letter-spacing:2px;color:#ffd86b;font-weight:900}
+#score #pts{display:block;font-size:clamp(25px,4vw,38px);line-height:1.05;font-weight:950;letter-spacing:1px;background:linear-gradient(180deg,#fff7c4,#ffc94a 55%,#ff8a38);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 3px 10px #ff9d3044}
+#score small{display:block;margin-top:4px;font-size:10px;font-weight:700;color:#e8f0ff;opacity:.9}
+#drift{position:absolute;top:16%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;font-size:clamp(27px,5vw,44px);font-weight:950;font-style:italic;color:#ffe36e;text-shadow:0 3px 0 #a94a16,0 0 18px #ff9d39;pointer-events:none}
+#drift small{display:block;font-size:13px;color:#fff;text-shadow:0 2px 6px #000}
+#drift.combo-live{animation:comboPulse .32s ease-in-out infinite alternate}
+@keyframes comboPulse{from{scale:1}to{scale:1.08}}
+#score #sub{color:#e8f0ff}
 #msg{position:absolute;top:30%;width:100%;text-align:center;font-size:18px;font-weight:700}
 #map{position:absolute;top:52px;right:8px;width:104px;height:104px;background:#0006;border-radius:12px}
 #speed{position:absolute;left:0;width:100%;bottom:205px;text-align:center;font-size:30px;font-weight:800}
 #speed small{font-size:12px;font-weight:400}
 #pause{position:absolute;top:8px;right:8px;pointer-events:auto;background:#0008;border-radius:9px;padding:8px 14px}
-.ctl{position:absolute;pointer-events:auto;touch-action:none;background:#ffffff26;border:2px solid #ffffff55;border-radius:20px;width:76px;height:76px;font-size:26px;font-weight:800;bottom:22px}
+.ctl{position:absolute;pointer-events:auto;touch-action:none;background:linear-gradient(145deg,#25384de8,#101a2be8);border:2px solid #ffffff9c;border-radius:22px;width:78px;height:78px;font-size:14px;font-weight:900;bottom:22px;box-shadow:0 7px 18px #0007,inset 0 1px 2px #ffffff55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;letter-spacing:.5px}
+.ctl .ctlIcon{font-size:25px;line-height:1}.ctl .ctlLabel{font-size:10px;letter-spacing:1px}
+.ctl.on{background:linear-gradient(145deg,#ff5b9c,#b51e5b);border-color:#ffe0ef;box-shadow:0 0 22px #ff4d9a99,inset 0 1px 3px #fff8}
+#G{background:linear-gradient(145deg,#19b982ed,#086747ed)}#B{background:linear-gradient(145deg,#5a9ce5ed,#214d8aed)}#D{background:linear-gradient(145deg,#f05a83ed,#9d2450ed)}
 .ctl.on{background:#e8467ecc}
 #L{left:12px}#R{left:98px}#G{right:12px;height:96px;background:#19a06b88;font-size:18px}#B{right:98px;font-size:15px;width:70px}#D{right:12px;bottom:128px;height:66px;width:96px;background:#e8467e88;font-size:14px}
 .short #speed{bottom:10px}.short #D{bottom:126px}
-#wheelCtl{display:none;position:absolute;left:14px;bottom:18px;width:144px;height:144px;border:0;border-radius:50%;background:radial-gradient(circle,#ffffff16 0 48%,transparent 49%);pointer-events:auto;touch-action:none;box-shadow:0 3px 14px #0007}
-#wheelFace{position:absolute;inset:5px;border:10px solid #e9edf0cc;border-radius:50%;background:radial-gradient(circle at 50% 50%,#30343bcc 0 16%,#111a 17% 100%);box-shadow:inset 0 0 0 2px #ffffff55;transform:rotate(0deg);will-change:transform}
-#wheelFace:before,#wheelFace:after{content:"";position:absolute;background:linear-gradient(90deg,#aeb6bd,#f5f7f8,#8d969e);border-radius:5px;left:50%;top:9%;width:10px;height:82%;transform:translateX(-50%)}
-#wheelFace:after{top:50%;width:72%;height:10px;transform:translate(-50%,-50%)}
-#wheelHub{position:absolute;left:50%;top:50%;width:27px;height:27px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#f4f4f4,#70777d 65%,#25282c);border:2px solid #d9dfe4}
+#wheelCtl{display:none;position:absolute;left:14px;bottom:18px;width:154px;height:154px;border:0;border-radius:50%;background:radial-gradient(circle,#ffffff0c 0 54%,transparent 55%);pointer-events:auto;touch-action:none;box-shadow:0 8px 22px #0008}
+#wheelFace{position:absolute;inset:5px;border:12px solid #20262d;border-radius:50%;background:radial-gradient(circle at 35% 28%,#69737e,#1b222b 58%,#090d13 100%);box-shadow:inset 0 0 0 2px #b9c3cc,inset 0 0 12px #000,0 2px 5px #000;transform:rotate(0deg);will-change:transform}
+#wheelFace:before{content:"";position:absolute;left:50%;top:14%;width:13px;height:72%;transform:translateX(-50%);background:linear-gradient(90deg,#69737d,#e5e9ec 45%,#77828d);clip-path:polygon(18% 0,82% 0,100% 100%,0 100%);border-radius:4px}
+#wheelFace:after{content:"";position:absolute;left:50%;top:50%;width:76%;height:13px;transform:translate(-50%,-50%);background:linear-gradient(180deg,#e5e9ec,#68727b);clip-path:polygon(0 0,100% 0,88% 100%,12% 100%);border-radius:4px}
+#wheelHub{position:absolute;z-index:2;left:50%;top:50%;width:35px;height:35px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#dce4ea,#4d5863 55%,#10151c);border:2px solid #dce3e9;box-shadow:0 2px 5px #000}
+#hud.wheelMode #wheelCtl{display:block}#hud.wheelMode #L,#hud.wheelMode #R{display:none}
+#hud.editing .ctl,#hud.editing #wheelCtl{outline:3px dashed #ffe36e;touch-action:none}
+#editControls{position:absolute;top:10px;right:96px;pointer-events:auto;background:#152438dd;border:1px solid #fff8;border-radius:10px;padding:9px 12px;font-weight:800;font-size:12px}
+#hud.editing #editControls{background:#e8467e}
+#hud[data-skin="neon"] .ctl{border-color:#7ef9ff;background:linear-gradient(145deg,#152d42ee,#071521ee);box-shadow:0 0 15px #00d9ff55,inset 0 0 10px #00d9ff22}
+#hud[data-skin="classic"] .ctl{border-radius:50%;background:linear-gradient(145deg,#e6e9eced,#56616ced);color:#101820;text-shadow:0 1px #fff}
+#hud[data-skin="classic"] .ctl.on{background:linear-gradient(145deg,#ffc45c,#d66b22)}
+
 #hud.wheelMode #wheelCtl{display:block}#hud.wheelMode #L,#hud.wheelMode #R{display:none}
 </style>
 <div id="hud" class="hide">
 <div id="score"><span id="pts">0</span><small id="sub"></small></div>
 <div id="drift"></div><div id="msg"></div>
 <canvas id="map" width="208" height="208"></canvas>
-<button id="pause">☰ Menü</button>
+<button id="pause">☰ Menü</button><button id="editControls">✥ Düzenle</button>
 <div id="speed"></div>
-<button class="ctl" id="L">◀</button><button class="ctl" id="R">▶</button><div id="wheelCtl" aria-label="Direksiyon"><div id="wheelFace"><div id="wheelHub"></div></div></div>
-<button class="ctl" id="B">FREN</button><button class="ctl" id="D">EL FRENİ</button><button class="ctl" id="G">GAZ</button>
+<button class="ctl" id="L"><span class="ctlIcon">↶</span><span class="ctlLabel">SOL</span></button><button class="ctl" id="R"><span class="ctlIcon">↷</span><span class="ctlLabel">SAĞ</span></button><div id="wheelCtl" aria-label="Direksiyon"><div id="wheelFace"><div id="wheelHub"></div></div></div>
+<button class="ctl" id="B"><span class="ctlIcon">▰</span><span class="ctlLabel">FREN</span></button><button class="ctl" id="D"><span class="ctlIcon">✋</span><span class="ctlLabel">EL FRENİ</span></button><button class="ctl" id="G"><span class="ctlIcon">⚡</span><span class="ctlLabel">GAZ</span></button>
 </div>
 
 </div>
@@ -132,9 +150,9 @@ const TRACKS=[
 {n:'Hakone esintisi',pts:ring(20,t=>{const r=300+55*Math.sin(3*t)+30*Math.cos(5*t);return[Math.cos(t)*r*1.35,Math.sin(t)*r*.85,22+16*Math.sin(2*t)]})}
 ];
 const QUAL=[{n:'Düşük',pr:.85,trees:350,far:230,petals:60,npc:5,aa:false},{n:'Orta',pr:1.15,trees:800,far:330,petals:160,npc:7,aa:false},{n:'Yüksek',pr:1.65,trees:1500,far:480,petals:320,npc:9,aa:true}];
-const DIFF=[{n:'Kolay',grip:.86,assist:1.32},{n:'Normal',grip:1,assist:1},{n:'Zor',grip:1.12,assist:.78}];
+const DIFF=[{n:'Kolay',grip:1.16,assist:1.85,steer:.82,yaw:5.2,rear:.48,score:1},{n:'Normal',grip:1,assist:1.05,steer:1,yaw:3.25,rear:.34,score:1.35},{n:'Zor',grip:.86,assist:.55,steer:1.18,yaw:1.85,rear:.24,score:1.8}];
 
-let sel={car:store.get('car2',0)%CARS.length,col:store.get('col2',0)%COLORS.length,trk:store.get('trk',0)%TRACKS.length,q:store.get('q',1)%3,diff:store.get('diff',0)%3,control:store.get('control',0)%2};
+let sel={car:store.get('car2',0)%CARS.length,col:store.get('col2',0)%COLORS.length,trk:store.get('trk',0)%TRACKS.length,q:store.get('q',1)%3,diff:store.get('diff',0)%3,control:store.get('control',0)%2,ctlSize:store.get('ctlSize',1)%3,ctlSkin:store.get('ctlSkin',0)%3};
 
 /* ---------- sahne ---------- */
 const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'});
@@ -438,7 +456,8 @@ function crash(t){if(combo>50)msg(t+' Kombo gitti','#ff7b7b');combo=0;mult=1;dri
 function update(dt){
  const c=CARS[sel.car];
  const steerIn=Math.max(-1,Math.min(1,(input.L?1:0)-(input.R?1:0)+input.axis));
- const steeringRate=8.5-Math.min(2.2,Math.hypot(P.vx,P.vz)*.035);
+ const difficulty=DIFF[sel.diff];
+ const steeringRate=11.5-Math.min(2.5,Math.hypot(P.vx,P.vz)*.025);
  P.steer+=(steerIn-P.steer)*(1-Math.exp(-steeringRate*dt));
  const fx=Math.sin(P.h),fz=Math.cos(P.h);
  let vf=P.vx*fx+P.vz*fz,vs=P.vx*fz-P.vz*fx; // ileri ve yanal (sola +) hız
@@ -450,7 +469,7 @@ function update(dt){
  for(let k=0;k<n;k++){
   const beta=vf>2?Math.atan2(vs,vf):0;
   // ön tekerlek: oyuncu girişi + otomatik karşı direksiyon
-  const lock=.58/(1+Math.max(0,vf-10)*.026);
+  const lock=(.72*difficulty.steer)/(1+Math.max(0,vf-10)*.018);
   // drift durumu: el freniyle (ya da büyük kaymayla) başlar, gaz + yön ile sürer
   if(hand&&speed>7)P.drifting=true;else if(Math.abs(beta)>.4&&gas&&Math.abs(P.steer)>.5)P.drifting=true;
   else if(!gas||speed<7||Math.abs(P.steer)<.3&&Math.abs(beta)<.22)P.drifting=false;
@@ -458,13 +477,13 @@ function update(dt){
   P.delta=Math.max(-.78,Math.min(.78,P.steer*lock*(P.drifting?.52:1)+beta*counter*.82));
   // ağırlık aktarımı: gazda arkaya, frende öne
   const shift=input.B?.11:-.07*P.thr;
-  const difficulty=DIFF[sel.diff],mu=(7.2+c.g*1.05)*difficulty.grip,Wf=.5+shift,Wr=.5-shift;
+  const mu=(7.2+c.g*1.05)*difficulty.grip,Wf=.5+shift,Wr=.5-shift;
   const u=Math.max(4,Math.abs(vf));
   const af=Math.atan2(vs+1.25*P.r,u)-P.delta*(vf<-.5?-1:1),ar=Math.atan2(vs-1.25*P.r,u);
   const tire=a=>Math.sin(1.35*Math.atan(9*a)); // tepe yapar, sonra hafif düşer
   // sürtünme çemberi: gaz ve el freni arka lastiğin yan tutuşunu azaltır
   const spin=P.thr*(c.awd?.18:.34+c.d*.022)*(Math.abs(beta)>.2||Math.abs(P.steer)>.6?1:.45);
-  const rear=hand?.32:P.drifting?Math.max(.5,1-spin):1.14;
+  const rear=hand?difficulty.rear:P.drifting?Math.max(difficulty.rear+.12,1-spin):1.14;
   const Ff=-mu*1.08*Wf*tire(af),Fr=-mu*1.08*Wr*rear*tire(ar);
   const drive=P.thr*c.a*.62*Math.max(0,1-Math.hypot(vf,vs)/c.v)*(hand?.2:1)*(1+(P.drifting?Math.min(.9,Math.abs(beta)):0));
   let ax=drive-Ff*Math.sin(P.delta)-vf*.05-Math.sign(vf)*Math.min(1,Math.abs(vf))*.6;
@@ -475,9 +494,9 @@ function update(dt){
   vs+=(ay-P.r*vf)*h;
   P.r+=(Ff*Math.cos(P.delta)-Fr)*1.25/2.1*h;
   // drift açısı yardımı: tuşla hedef açı tutulur, yön bırakılınca araç toparlar
-  if(P.drifting&&!hand)P.r+=(beta*.72+P.steer*(.34+c.d*(c.awd?.010:.021))*difficulty.assist)*5.8*h;
+  if(P.drifting&&!hand)P.r+=(beta*.88+P.steer*(.42+c.d*(c.awd?.012:.024))*difficulty.assist)*6.4*h;
   else if(!P.drifting&&vf>3)P.r+=beta*3.4*h;
-  P.r*=Math.exp(-((P.drifting?2.7:1.65)+Math.max(0,Math.abs(beta)-.88)*17)*h); // spin önleme
+  P.r*=Math.exp(-((P.drifting?difficulty.yaw*.62:difficulty.yaw)+Math.max(0,Math.abs(beta)-.88)*20)*h); // spin önleme
   // çok düşük hızda basit dönüş (titremesin)
   const low=Math.min(1,Math.max(0,(Math.hypot(vf,vs)-2)/6));
   if(low<1){const w=(1-low)*Math.min(1,h*18);P.r+=(vf*Math.tan(P.steer*.55)/2.5-P.r)*w;vs*=1-w}
@@ -518,7 +537,7 @@ function update(dt){
  }
  // puan
  const slip=speed>8&&vf>0?Math.abs(Math.atan2(vs,vf)):0;
- if(slip>.19){driftT+=dt;idle=0;mult=Math.min(5,1+Math.floor(driftT/2.5)*.5);combo+=slip*speed*dt*14}
+ if(slip>.19){driftT+=dt;idle=0;mult=Math.min(5,1+Math.floor(driftT/2.5)*.5);combo+=slip*speed*dt*14*DIFF[sel.diff].score}
  else if(combo>0){idle+=dt;if(idle>1.3)bank()}
  dist+=speed*dt;
  // görsel
@@ -531,10 +550,10 @@ function update(dt){
  skids(slip>.19&&speed>8);
  smoke(dt,slip>.19);
  snd.set(speed/c.v,slip>.19?Math.min(1,slip*1.4):0,gas);
- $('speed').innerHTML=Math.round(speed*3.6)+' <small>km/s</small>';
+ $('speed').innerHTML=Math.round(speed*3.6)+' <small>km/sa</small>';
  $('pts').textContent=total.toLocaleString('tr-TR');
  $('sub').textContent=TRACKS[sel.trk].n+' · en iyi '+store.get('best'+sel.trk,0).toLocaleString('tr-TR');
- $('drift').innerHTML=combo>50?Math.round(combo)+' ×'+mult+'<small>'+Math.round(slip*57.3)+'° açı</small>':'';
+ $('drift').innerHTML=combo>50?Math.round(combo)+' ×'+mult+'<small>'+Math.round(slip*57.3)+'° AÇI · '+DIFF[sel.diff].n.toUpperCase()+'</small>':'';$('drift').classList.toggle('combo-live',combo>50);
  if((msgT-=dt)<0)$('msg').textContent='';
 }
 
@@ -565,13 +584,25 @@ function skids(on){
 function clearSkids(){skP.fill(0);skG.attributes.position.needsUpdate=true;skPrev=null}
 
 /* ---------- ses ---------- */
-const snd={on:false,init(){if(this.on)return;try{const A=window.AudioContext||window.webkitAudioContext,x=new A();this.x=x;
- this.o=x.createOscillator();this.o.type='sawtooth';const f=x.createBiquadFilter();f.type='lowpass';f.frequency.value=600;this.g=x.createGain();this.g.gain.value=0;this.o.connect(f);f.connect(this.g);this.g.connect(x.destination);this.o.start();
- const b=x.createBuffer(1,x.sampleRate,x.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.b=b;
- const n=x.createBufferSource();n.buffer=b;n.loop=true;const bp=x.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1100;bp.Q.value=3;this.s=x.createGain();this.s.gain.value=0;n.connect(bp);bp.connect(this.s);this.s.connect(x.destination);n.start();this.on=true}catch(e){}},
- set(r,sl,gas){if(!this.on)return;const t=this.x.currentTime,gear=(r*4.999)%1;this.o.frequency.setTargetAtTime(55+gear*85+r*60,t,.05);this.g.gain.setTargetAtTime(gas?.07:.04,t,.1);this.s.gain.setTargetAtTime(sl*.12,t,.08)},
- quiet(){if(!this.on)return;const t=this.x.currentTime;this.g.gain.setTargetAtTime(0,t,.05);this.s.gain.setTargetAtTime(0,t,.05)},
- hit(){if(!this.on)return;const n=this.x.createBufferSource(),g=this.x.createGain();n.buffer=this.b;g.gain.setValueAtTime(.25,this.x.currentTime);g.gain.exponentialRampToValueAtTime(.001,this.x.currentTime+.25);n.connect(g);g.connect(this.x.destination);n.start();n.stop(this.x.currentTime+.26)}};
+const snd={on:false,init(){if(this.on)return;try{
+ const A=window.AudioContext||window.webkitAudioContext,x=new A();this.x=x;
+ // Harmonik sentez: atmosferik dort silindirli motorun daha dolgun oyun sesi.
+ // Bu, gercek AE86 kaydi degil; kayit kullanmak icin lisansli ses dosyasi gerekir.
+ this.master=x.createGain();this.master.gain.value=.72;this.master.connect(x.destination);
+ this.filter=x.createBiquadFilter();this.filter.type='lowpass';this.filter.frequency.value=1250;this.filter.Q.value=.7;this.filter.connect(this.master);
+ this.o=x.createOscillator();this.o.type='sawtooth';this.g=x.createGain();this.g.gain.value=0;this.o.connect(this.g);this.g.connect(this.filter);this.o.start();
+ this.harm=x.createOscillator();this.harm.type='triangle';this.hg=x.createGain();this.hg.gain.value=0;this.harm.connect(this.hg);this.hg.connect(this.filter);this.harm.start();
+ this.sub=x.createOscillator();this.sub.type='sine';this.sg=x.createGain();this.sg.gain.value=0;this.sub.connect(this.sg);this.sg.connect(this.master);this.sub.start();
+ const b=x.createBuffer(1,x.sampleRate*2,x.sampleRate),d=b.getChannelData(0);let lp=0;for(let i=0;i<d.length;i++){lp=lp*.88+(Math.random()*2-1)*.12;d[i]=lp}
+ const n=x.createBufferSource();n.buffer=b;n.loop=true;const bp=x.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1450;bp.Q.value=.8;this.intake=x.createGain();this.intake.gain.value=0;n.connect(bp);bp.connect(this.intake);this.intake.connect(this.master);n.start();this.on=true;
+ }catch(e){}},
+ set(r,sl,gas){if(!this.on)return;const t=this.x.currentTime,load=gas?1:0,rev=Math.max(.12,Math.min(1.15,.12+Math.sqrt(Math.max(0,r))*.88+load*.12)),base=27+rev*158;
+ this.o.frequency.setTargetAtTime(base,t,.045);this.harm.frequency.setTargetAtTime(base*2.02,t,.05);this.sub.frequency.setTargetAtTime(base*.5,t,.07);
+ this.g.gain.setTargetAtTime(.045+load*.055,t,.08);this.hg.gain.setTargetAtTime(.012+load*.026,t,.08);this.sg.gain.setTargetAtTime(.025+load*.012,t,.1);
+ this.filter.frequency.setTargetAtTime(520+rev*1750+load*550,t,.08);this.intake.gain.setTargetAtTime(.006+load*.025+sl*.012,t,.1);
+ },
+ quiet(){if(!this.on)return;const t=this.x.currentTime;for(const g of [this.g,this.hg,this.sg,this.intake])g.gain.setTargetAtTime(0,t,.08)},
+ hit(){if(!this.on)return;const n=this.x.createBufferSource(),g=this.x.createGain(),b=this.x.createBuffer(1,Math.floor(this.x.sampleRate*.18),this.x.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/d.length*8);n.buffer=b;g.gain.setValueAtTime(.12,this.x.currentTime);g.gain.exponentialRampToValueAtTime(.001,this.x.currentTime+.18);n.connect(g);g.connect(this.master);n.start();n.stop(this.x.currentTime+.19)}};
 
 /* ---------- harita ---------- */
 function drawMap(){
@@ -593,32 +624,66 @@ function menu(){
  chips('tracks',TRACKS.map(t=>t.n),'trk',()=>{build();spawn()});
  chips('quals',QUAL.map(q=>q.n),'q',()=>{scale=1;resize();build();setCar();spawn()});
  chips('difficulties',DIFF.map(q=>q.n),'diff',()=>{});
+ chips('controlSizes',['Küçük','Normal','Büyük'],'ctlSize',()=>applyControlStyle());
+ chips('controlSkins',['Sport','Neon','Klasik'],'ctlSkin',()=>applyControlStyle());
  chips('controlModes',['Dokunmatik tuşlar','Direksiyon'],'control',()=>{applyControlMode()});
- applyControlMode();
+ applyControlMode();applyControlStyle();restoreControlPositions();
  $('best').textContent='Bu pistteki en iyi puan: '+store.get('best'+sel.trk,0).toLocaleString('tr-TR');
 }
+let editMode=false,dragTarget=null,dragOffset={x:0,y:0};
+function localPoint(ev){
+ const rotated=innerHeight>innerWidth;
+ return rotated?{x:ev.clientY,y:innerWidth-ev.clientX}:{x:ev.clientX,y:ev.clientY};
+}
+function saveControlPositions(){
+ const out={};['L','R','B','D','G','wheelCtl'].forEach(id=>{const e=$(id);if(e.style.left&&e.style.top)out[id]={x:parseFloat(e.style.left)/W,y:parseFloat(e.style.top)/H}});
+ store.set('controlPositions',out);
+}
+function restoreControlPositions(){
+ const p=store.get('controlPositions',{});Object.keys(p).forEach(id=>{const e=$(id),v=p[id];if(e&&v&&Number.isFinite(v.x)&&Number.isFinite(v.y)){e.style.left=(v.x*100)+'%';e.style.top=(v.y*100)+'%';e.style.right='auto';e.style.bottom='auto'}});
+}
+function startControlDrag(e,ev){
+ dragTarget=e;const pt=localPoint(ev),r=e.getBoundingClientRect();dragOffset={x:pt.x-(parseFloat(e.style.left)||0),y:pt.y-(parseFloat(e.style.top)||0)};
+ if(!e.style.left){dragOffset={x:e.offsetWidth/2,y:e.offsetHeight/2};}
+ try{e.setPointerCapture(ev.pointerId)}catch(_){}
+}
+function moveControlDrag(ev){
+ if(!dragTarget)return;const pt=localPoint(ev),x=Math.max(4,Math.min(W-dragTarget.offsetWidth-4,pt.x-dragOffset.x)),y=Math.max(4,Math.min(H-dragTarget.offsetHeight-4,pt.y-dragOffset.y));
+ dragTarget.style.left=x+'px';dragTarget.style.top=y+'px';dragTarget.style.right='auto';dragTarget.style.bottom='auto';
+}
+function endControlDrag(){if(dragTarget){saveControlPositions();dragTarget=null}}
 function applyControlMode(){ $('hud').classList.toggle('wheelMode',sel.control===1); }
+function applyControlStyle(){
+ const hud=$('hud');hud.dataset.skin=['sport','neon','classic'][sel.ctlSkin||0];
+ hud.dataset.size=['small','normal','large'][sel.ctlSize||1];
+ hud.querySelectorAll('.ctl').forEach(b=>{b.style.width=['64px','78px','92px'][sel.ctlSize||1];b.style.height=['64px','78px','92px'][sel.ctlSize||1]});
+ const w=$('wheelCtl');w.style.width=w.style.height=['128px','154px','178px'][sel.ctlSize||1];
+}
+
 $('settingsBtn').onclick=()=>{$('settingsPanel').classList.toggle('open');$('settingsBtn').textContent=$('settingsPanel').classList.contains('open')?'⚙ AYARLARI KAPAT':'⚙ AYARLAR'};
 const swap=d=>{sel.car=(sel.car+d+CARS.length)%CARS.length;store.set('car2',sel.car);setCar();menu()};
 $('prev').onclick=()=>swap(-1);$('next').onclick=()=>swap(1);
 $('go').onclick=()=>{applyControlMode();snd.init();if(snd.x)snd.x.resume();spawn();total=0;combo=0;mult=1;driftT=0;playing=true;$('menu').classList.add('hide');$('hud').classList.remove('hide');camPos=null;msg('Gaza bas, virajda EL FRENİ ile kaydır')};
-$('pause').onclick=()=>{bank();playing=false;snd.quiet();for(const k in input)input[k]=0;wheelAngle=0;paintWheel();$('hud').classList.add('hide');$('menu').classList.remove('hide');menu()};
+$('pause').onclick=()=>{bank();playing=false;snd.quiet();for(const k in input)input[k]=0;wheelAngle=0;input.axis=0;paintWheel();editMode=false;$('hud').classList.remove('editing');$('hud').classList.add('hide');$('menu').classList.remove('hide');menu()};
 
 /* ---------- kontroller ---------- */
 for(const k of['L','R','B','D','G']){
  const e=$(k),set=v=>{input[k]=v;e.classList.toggle('on',!!v)};
- e.addEventListener('pointerdown',ev=>{ev.preventDefault();try{e.setPointerCapture(ev.pointerId)}catch(_){}set(1)});
- for(const t of['pointerup','pointercancel','lostpointercapture'])e.addEventListener(t,()=>set(0));
+ e.addEventListener('pointerdown',ev=>{ev.preventDefault();if(editMode){startControlDrag(e,ev);return}try{e.setPointerCapture(ev.pointerId)}catch(_){}set(1)});
+ e.addEventListener('pointermove',ev=>{if(editMode&&dragTarget===e){ev.preventDefault();moveControlDrag(ev)}});
+ for(const t of['pointerup','pointercancel','lostpointercapture'])e.addEventListener(t,()=>{set(0);if(dragTarget===e)endControlDrag()});
 }
 const wheel=$('wheelCtl'),wheelFace=$('wheelFace');
-let wheelAngle=0,wheelStartPointer=0,wheelStartAngle=0,wheelActive=false,wheelPointer=null;
-function pointerAngle(ev){const r=wheel.getBoundingClientRect();return Math.atan2(ev.clientY-(r.top+r.height/2),ev.clientX-(r.left+r.width/2));}
-function wrapAngle(a){while(a>Math.PI)a-=Math.PI*2;while(a< -Math.PI)a+=Math.PI*2;return a;}
-function paintWheel(){wheelFace.style.transform='rotate('+wheelAngle+'deg)';input.axis=Math.max(-1,Math.min(1,wheelAngle/125));}
-wheel.addEventListener('pointerdown',ev=>{ev.preventDefault();wheel.setPointerCapture(ev.pointerId);wheelPointer=ev.pointerId;wheelActive=true;wheelStartPointer=pointerAngle(ev);wheelStartAngle=wheelAngle;});
-wheel.addEventListener('pointermove',ev=>{if(!wheelActive||ev.pointerId!==wheelPointer)return;ev.preventDefault();const delta=wrapAngle(pointerAngle(ev)-wheelStartPointer);wheelAngle=Math.max(-125,Math.min(125,wheelStartAngle+delta*180/Math.PI));paintWheel();});
-function releaseWheel(){wheelActive=false;wheelPointer=null;}
+let wheelAngle=0,wheelStartX=0,wheelStartAngle=0,wheelActive=false,wheelPointer=null;
+// Direksiyon hareketi daima oyun ekraninin SOL-SAG eksenini kullanir.
+// Portre telefonda 90 derece donuk oyun icin fiziksel dokunus oyun koordinatina cevrilir.
+function paintWheel(){wheelFace.style.transform='rotate('+wheelAngle+'deg)';input.axis=Math.max(-1,Math.min(1,wheelAngle/118));}
+wheel.addEventListener('pointerdown',ev=>{ev.preventDefault();if(editMode){startControlDrag(wheel,ev);return;}wheel.setPointerCapture(ev.pointerId);wheelPointer=ev.pointerId;wheelActive=true;wheelStartX=localPoint(ev).x;wheelStartAngle=wheelAngle;});
+wheel.addEventListener('pointermove',ev=>{if(editMode&&dragTarget===wheel){ev.preventDefault();moveControlDrag(ev);return}if(!wheelActive||ev.pointerId!==wheelPointer)return;ev.preventDefault();const r=wheel.getBoundingClientRect();const dx=localPoint(ev).x-wheelStartX;const travel=Math.max(42,Math.min(r.width,r.height)*.34);wheelAngle=Math.max(-118,Math.min(118,wheelStartAngle+dx/travel*118));paintWheel();});
+function releaseWheel(){wheelActive=false;wheelPointer=null;if(dragTarget===wheel)endControlDrag();}
 for(const t of ['pointerup','pointercancel','lostpointercapture'])wheel.addEventListener(t,releaseWheel);
+$('editControls').addEventListener('click',()=>{editMode=!editMode;$('hud').classList.toggle('editing',editMode);$('editControls').textContent=editMode?'✓ Kaydet':'✥ Düzenle';if(!editMode)saveControlPositions();});
+
 const KEYS={ArrowLeft:'L',a:'L',ArrowRight:'R',d:'R',ArrowDown:'B',s:'B',' ':'D',Shift:'D',ArrowUp:'G',w:'G'};
 for(const[t,v]of[['keydown',1],['keyup',0]])addEventListener(t,e=>{const k=KEYS[e.key.length>1?e.key:e.key.toLowerCase()];if(k){input[k]=v;e.preventDefault()}});
 addEventListener('contextmenu',e=>e.preventDefault());
@@ -630,7 +695,7 @@ function loop(now){
  requestAnimationFrame(loop);
  const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;
  if(playing){
-  if(sel.control===1&&!wheelActive){wheelAngle*=Math.exp(-7.5*dt);if(Math.abs(wheelAngle)<.35)wheelAngle=0;paintWheel();}
+  if(sel.control===1&&!wheelActive){wheelAngle*=Math.exp(-5.2*dt);if(Math.abs(wheelAngle)<.25)wheelAngle=0;paintWheel();}
   cam.clearViewOffset();update(dt);
   const speed=Math.hypot(P.vx,P.vz);
   let va=speed>4?Math.atan2(P.vx,P.vz):P.h,d=va-P.h;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)>1.6)d=0;
