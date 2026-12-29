@@ -35,6 +35,10 @@ button{font:inherit;color:#fff;border:0;cursor:pointer;-webkit-tap-highlight-col
 .stat i{display:block;height:7px;border-radius:4px;background:#ff9ec4}
 #go{width:100%;background:#e8467e;border-radius:11px;padding:13px;font-size:18px;font-weight:800;margin-top:4px}
 #best{text-align:center;font-size:12px;opacity:.8}
+#settingsBtn{width:100%;background:#ffffff22;border:1px solid #ffffff35;border-radius:10px;padding:10px;font-weight:700;margin-top:6px}
+#settingsPanel{display:none;margin-top:8px;padding-top:8px;border-top:1px solid #ffffff30}
+#settingsPanel.open{display:block}
+.settingTitle{font-size:12px;opacity:.8;text-align:center;margin:8px 0 3px}
 .short #menu{align-items:flex-end;justify-content:flex-start}.short #menu h1{align-self:flex-start;font-size:18px}.short #menu>div:nth-child(2){display:none}.short .panel{width:340px;margin:-30px 0 0}.short .row{margin:3px 0}.short .chip{padding:5px 8px;font-size:12px}.short .nav button{width:34px;height:34px}.short .stat{margin-top:0}.short #go{padding:9px}
 </style>
 <div id="menu">
@@ -45,7 +49,12 @@ button{font:inherit;color:#fff;border:0;cursor:pointer;-webkit-tap-highlight-col
 <div id="stats"></div>
 <div class="row" id="colors"></div>
 <div class="row" id="tracks"></div>
-<div class="row" id="quals"></div>
+<button id="settingsBtn" type="button">⚙ AYARLAR</button>
+<div id="settingsPanel">
+<div class="settingTitle">GRAFİK KALİTESİ</div><div class="row" id="quals"></div>
+<div class="settingTitle">SÜRÜŞ ZORLUĞU</div><div class="row" id="difficulties"></div>
+<div class="settingTitle">KONTROL TÜRÜ</div><div class="row" id="controlModes"></div>
+</div>
 <button id="go">SÜRMEYE BAŞLA</button>
 <div id="best"></div>
 </div>
@@ -66,6 +75,10 @@ button{font:inherit;color:#fff;border:0;cursor:pointer;-webkit-tap-highlight-col
 .ctl.on{background:#e8467ecc}
 #L{left:12px}#R{left:98px}#G{right:12px;height:96px;background:#19a06b88;font-size:18px}#B{right:98px;font-size:15px;width:70px}#D{right:12px;bottom:128px;height:66px;width:96px;background:#e8467e88;font-size:14px}
 .short #speed{bottom:10px}.short #D{bottom:126px}
+#wheelCtl{display:none;position:absolute;left:14px;bottom:18px;width:132px;height:132px;border:9px solid #ffffff88;border-radius:50%;background:radial-gradient(circle,#ffffff22 0 18%,#1118 19% 100%);pointer-events:auto;touch-action:none;box-shadow:0 2px 12px #0008}
+#wheelCtl:before,#wheelCtl:after{content:"";position:absolute;background:#ffffffaa;border-radius:4px;left:50%;top:8%;width:7px;height:84%;transform:translateX(-50%)}
+#wheelCtl:after{transform:translateX(-50%) rotate(90deg);height:7px;width:84%;top:50%}
+#hud.wheelMode #wheelCtl{display:block}#hud.wheelMode #L,#hud.wheelMode #R{display:none}
 </style>
 <div id="hud" class="hide">
 <div id="score"><span id="pts">0</span><small id="sub"></small></div>
@@ -73,7 +86,7 @@ button{font:inherit;color:#fff;border:0;cursor:pointer;-webkit-tap-highlight-col
 <canvas id="map" width="208" height="208"></canvas>
 <button id="pause">☰ Menü</button>
 <div id="speed"></div>
-<button class="ctl" id="L">◀</button><button class="ctl" id="R">▶</button>
+<button class="ctl" id="L">◀</button><button class="ctl" id="R">▶</button><div id="wheelCtl" aria-label="Direksiyon"></div>
 <button class="ctl" id="B">FREN</button><button class="ctl" id="D">EL FRENİ</button><button class="ctl" id="G">GAZ</button>
 </div>
 
@@ -116,12 +129,13 @@ const TRACKS=[
 {n:'Irohazaka esintisi',pts:ring(32,(t,i)=>{const r=i%4<2?345:215;return[Math.cos(t)*r,Math.sin(t)*r,30+26*Math.sin(t+1)]})},
 {n:'Hakone esintisi',pts:ring(20,t=>{const r=300+55*Math.sin(3*t)+30*Math.cos(5*t);return[Math.cos(t)*r*1.35,Math.sin(t)*r*.85,22+16*Math.sin(2*t)]})}
 ];
-const QUAL=[{n:'Düşük (akıcı)',pr:.75,trees:350,far:230,petals:60,npc:5,aa:false},{n:'Orta',pr:1,trees:800,far:330,petals:160,npc:7,aa:false},{n:'Yüksek',pr:1.6,trees:1500,far:480,petals:320,npc:9,aa:true}];
+const QUAL=[{n:'Düşük',pr:.85,trees:350,far:230,petals:60,npc:5,aa:false},{n:'Orta',pr:1.15,trees:800,far:330,petals:160,npc:7,aa:false},{n:'Yüksek',pr:1.65,trees:1500,far:480,petals:320,npc:9,aa:true}];
+const DIFF=[{n:'Kolay',grip:.86,assist:1.32},{n:'Normal',grip:1,assist:1},{n:'Zor',grip:1.12,assist:.78}];
 
-let sel={car:store.get('car2',0)%CARS.length,col:store.get('col2',0)%COLORS.length,trk:store.get('trk',0)%TRACKS.length,q:store.get('q',1)%3};
+let sel={car:store.get('car2',0)%CARS.length,col:store.get('col2',0)%COLORS.length,trk:store.get('trk',0)%TRACKS.length,q:store.get('q',1)%3,diff:store.get('diff',0)%3,control:store.get('control',0)%2};
 
 /* ---------- sahne ---------- */
-const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:sel.q===2,powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'});
 const scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(70,1,.5,1500);
 const SKY=0xb9c7d5;
@@ -441,7 +455,7 @@ function update(dt){
   P.delta=Math.max(-.85,Math.min(.85,P.steer*lock*(P.drifting?.45:1)+beta*counter));
   // ağırlık aktarımı: gazda arkaya, frende öne
   const shift=input.B?.11:-.07*P.thr;
-  const mu=7.2+c.g*1.05,Wf=.5+shift,Wr=.5-shift;
+  const difficulty=DIFF[sel.diff],mu=(7.2+c.g*1.05)*difficulty.grip,Wf=.5+shift,Wr=.5-shift;
   const u=Math.max(4,Math.abs(vf));
   const af=Math.atan2(vs+1.25*P.r,u)-P.delta*(vf<-.5?-1:1),ar=Math.atan2(vs-1.25*P.r,u);
   const tire=a=>Math.sin(1.35*Math.atan(9*a)); // tepe yapar, sonra hafif düşer
@@ -458,7 +472,7 @@ function update(dt){
   vs+=(ay-P.r*vf)*h;
   P.r+=(Ff*Math.cos(P.delta)-Fr)*1.25/2.1*h;
   // drift açısı yardımı: tuşla hedef açı tutulur, yön bırakılınca araç toparlar
-  if(P.drifting&&!hand)P.r+=(beta+P.steer*(.42+c.d*(c.awd?.012:.027)))*7*h;
+  if(P.drifting&&!hand)P.r+=(beta+P.steer*(.42+c.d*(c.awd?.012:.027))*difficulty.assist)*7*h;
   else if(!P.drifting&&vf>3)P.r+=beta*4*h;
   P.r*=Math.exp(-((P.drifting?2:1.3)+Math.max(0,Math.abs(beta)-.95)*14)*h); // spin önleme
   // çok düşük hızda basit dönüş (titremesin)
@@ -575,11 +589,16 @@ function menu(){
  const col=$('colors');col.innerHTML='';COLORS.forEach((h,i)=>{const b=document.createElement('button');b.className='chip';b.setAttribute('aria-label','Renk '+(i+1));b.style.cssText='width:30px;height:30px;padding:0;background:#'+h.toString(16).padStart(6,'0')+';border:3px solid '+(sel.col===i?'#ff9ec4':'transparent');b.onclick=()=>{sel.col=i;store.set('col2',i);setCar();menu()};col.appendChild(b)});
  chips('tracks',TRACKS.map(t=>t.n),'trk',()=>{build();spawn()});
  chips('quals',QUAL.map(q=>q.n),'q',()=>{scale=1;resize();build();setCar();spawn()});
+ chips('difficulties',DIFF.map(q=>q.n),'diff',()=>{});
+ chips('controlModes',['Dokunmatik tuşlar','Direksiyon'],'control',()=>{applyControlMode()});
+ applyControlMode();
  $('best').textContent='Bu pistteki en iyi puan: '+store.get('best'+sel.trk,0).toLocaleString('tr-TR');
 }
+function applyControlMode(){ $('hud').classList.toggle('wheelMode',sel.control===1); }
+$('settingsBtn').onclick=()=>{$('settingsPanel').classList.toggle('open');$('settingsBtn').textContent=$('settingsPanel').classList.contains('open')?'⚙ AYARLARI KAPAT':'⚙ AYARLAR'};
 const swap=d=>{sel.car=(sel.car+d+CARS.length)%CARS.length;store.set('car2',sel.car);setCar();menu()};
 $('prev').onclick=()=>swap(-1);$('next').onclick=()=>swap(1);
-$('go').onclick=()=>{snd.init();if(snd.x)snd.x.resume();spawn();total=0;combo=0;mult=1;driftT=0;playing=true;$('menu').classList.add('hide');$('hud').classList.remove('hide');camPos=null;msg('Gaza bas, virajda EL FRENİ ile kaydır')};
+$('go').onclick=()=>{applyControlMode();snd.init();if(snd.x)snd.x.resume();spawn();total=0;combo=0;mult=1;driftT=0;playing=true;$('menu').classList.add('hide');$('hud').classList.remove('hide');camPos=null;msg('Gaza bas, virajda EL FRENİ ile kaydır')};
 $('pause').onclick=()=>{bank();playing=false;snd.quiet();for(const k in input)input[k]=0;$('hud').classList.add('hide');$('menu').classList.remove('hide');menu()};
 
 /* ---------- kontroller ---------- */
@@ -588,6 +607,11 @@ for(const k of['L','R','B','D','G']){
  e.addEventListener('pointerdown',ev=>{ev.preventDefault();try{e.setPointerCapture(ev.pointerId)}catch(_){}set(1)});
  for(const t of['pointerup','pointercancel','lostpointercapture'])e.addEventListener(t,()=>set(0));
 }
+const wheel=$('wheelCtl');
+function wheelSteer(ev){const r=wheel.getBoundingClientRect(),cx=r.left+r.width/2,half=r.width*.42,x=(ev.clientX-cx)/half;input.L=x<-.12?1:0;input.R=x>.12?1:0;wheel.style.transform='rotate('+Math.max(-135,Math.min(135,x*95))+'deg)'}
+wheel.addEventListener('pointerdown',ev=>{ev.preventDefault();wheel.setPointerCapture(ev.pointerId);wheelSteer(ev)});
+wheel.addEventListener('pointermove',ev=>{if(ev.buttons)wheelSteer(ev)});
+for(const t of ['pointerup','pointercancel','lostpointercapture'])wheel.addEventListener(t,()=>{input.L=0;input.R=0;wheel.style.transform='rotate(0deg)'});
 const KEYS={ArrowLeft:'L',a:'L',ArrowRight:'R',d:'R',ArrowDown:'B',s:'B',' ':'D',Shift:'D',ArrowUp:'G',w:'G'};
 for(const[t,v]of[['keydown',1],['keyup',0]])addEventListener(t,e=>{const k=KEYS[e.key.length>1?e.key:e.key.toLowerCase()];if(k){input[k]=v;e.preventDefault()}});
 addEventListener('contextmenu',e=>e.preventDefault());
