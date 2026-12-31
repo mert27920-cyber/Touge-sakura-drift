@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Touge Sakura Drift – AE86 Test</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151b;color:#fff;font-family:system-ui,Arial;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#10151b;z-index:10;text-align:center;padding:24px}
+#panel{max-width:440px;background:#1b2631;padding:22px;border-radius:16px}
+#bar{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.pill{background:#101820cc;padding:8px 12px;border-radius:10px;font-size:13px}
+#controls{position:fixed;inset:auto 0 14px;display:flex;justify-content:space-between;align-items:end;padding:0 14px;gap:12px}
+.group{display:flex;gap:9px;align-items:end}
+button{border:1px solid #ffffff44;background:#182532dd;color:white;border-radius:16px;min-width:64px;height:64px;font-size:17px;font-weight:700;touch-action:none}
+button:active,.held{background:#427c9e}
+#gas{height:86px;min-width:76px;background:#226b49dd}#brake{height:76px;background:#87423ddd}
+#hand{height:58px;min-width:76px;font-size:12px}
+#hint{position:fixed;top:54px;left:12px;background:#101820aa;border-radius:8px;padding:7px 10px;font-size:11px;max-width:230px}
+@media(orientation:portrait){#hint{max-width:170px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="loading"><div id="panel"><h2>TOUGE SAKURA DRIFT</h2><p id="loadText">Toyota AE86 modeli yükleniyor…</p><small>Model 87 MB olduğu için ilk açılış biraz sürebilir.</small></div></div>
+<div id="bar"><div class="pill" id="speed">0 km/sa</div><div class="pill">AE86 · TEST SÜRÜMÜ</div></div>
+<div id="hint">Mobil: ◀ ▶ yön · GAZ hızlan · FREN yavaşla · EL FRENİ kaydır</div>
+<div id="controls">
+ <div class="group"><button id="left">◀</button><button id="right">▶</button></div>
+ <div class="group"><button id="hand">EL FRENİ</button><button id="brake">FREN</button><button id="gas">GAZ</button></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+(()=>{
+const root=document.getElementById('game'),load=document.getElementById('loading'),loadText=document.getElementById('loadText');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb7c9);scene.fog=new THREE.Fog(0x9bb7c9,90,260);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xddeeff,0x46513d,1.15));
+const sun=new THREE.DirectionalLight(0xffe6c4,1.45);sun.position.set(-45,70,30);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshStandardMaterial({color:0x52644b,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
+const points=[];for(let i=0;i<12;i++){const a=i/12*Math.PI*2;const r=44+Math.sin(a*3)*7;points.push(new THREE.Vector3(Math.sin(a)*r,0,Math.cos(a)*r));}
+const track=new THREE.CatmullRomCurve3(points,true,'centripetal');
+const N=480,roadV=[],roadI=[],edgeV=[],edgeI=[];
+for(let i=0;i<N;i++){const t1=i/N,t2=(i+1)/N,p1=track.getPointAt(t1),p2=track.getPointAt(t2),d1=track.getTangentAt(t1),d2=track.getTangentAt(t2),n1=new THREE.Vector3(d1.z,0,-d1.x).normalize(),n2=new THREE.Vector3(d2.z,0,-d2.x).normalize();const base=i*4;
+roadV.push(p1.x+n1.x*6,0.02,p1.z+n1.z*6,p1.x-n1.x*6,0.02,p1.z-n1.z*6,p2.x+n2.x*6,0.02,p2.z+n2.z*6,p2.x-n2.x*6,0.02,p2.z-n2.z*6);
+roadI.push(base,base+2,base+1,base+1,base+2,base+3);}
+const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(roadV,3));rg.setIndex(roadI);rg.computeVertexNormals();const road=new THREE.Mesh(rg,new THREE.MeshStandardMaterial({color:0x34383b,roughness:.94,side:THREE.DoubleSide}));road.receiveShadow=true;scene.add(road);
+const lineMat=new THREE.MeshBasicMaterial({color:0xe7e1ca});
+for(const side of [-1,1]){const v=[],idx=[];for(let i=0;i<N;i++){const p=track.getPointAt(i/N),d=track.getTangentAt(i/N),n=new THREE.Vector3(d.z,0,-d.x).normalize(),q=p.clone().addScaledVector(n,side*5.55);v.push(q.x,.045,q.z);if(i>0)idx.push(i-1,i);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);scene.add(new THREE.Line(g,lineMat));}
+const trees=new THREE.Group();const trunkMat=new THREE.MeshStandardMaterial({color:0x584330}),leafMat=new THREE.MeshStandardMaterial({color:0x315c3c,roughness:1});
+for(let i=0;i<100;i++){const a=i/100*Math.PI*2,r=68+(i%5)*4,x=Math.sin(a)*r,z=Math.cos(a)*r;const h=2.2+(i%7)*.22;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.23,h,6),trunkMat);trunk.position.set(x,h/2,z);trunk.castShadow=true;const crown=new THREE.Mesh(new THREE.ConeGeometry(1.25,3.3,7),leafMat);crown.position.set(x,h+1.15,z);crown.castShadow=true;trees.add(trunk,crown);}
+scene.add(trees);
+const carRoot=new THREE.Group();scene.add(carRoot);let carModel=null;
+let x=0,z=0,heading=0,speed=0,steer=0,drift=0;const input={left:false,right:false,gas:false,brake:false,hand:false};
+const keys={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'gas',w:'gas',ArrowDown:'brake',s:'brake',' ':'hand',Shift:'hand'};
+addEventListener('keydown',e=>{const k=keys[e.key];if(k){input[k]=true;e.preventDefault();}});
+addEventListener('keyup',e=>{const k=keys[e.key];if(k){input[k]=false;e.preventDefault();}});
+function bind(id,k){const b=document.getElementById(id);const on=e=>{e.preventDefault();input[k]=true;b.classList.add('held');};const off=e=>{e.preventDefault();input[k]=false;b.classList.remove('held');};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,off));}
+bind('left','left');bind('right','right');bind('gas','gas');bind('brake','brake');bind('hand','hand');
+const loader=new THREE.GLTFLoader();
+loader.load('https://github.com/mert27920-cyber/Touge-sakura-drift/releases/download/v1.0/toyota_ae86_sprinter_trueno_zenki.1.glb',gltf=>{
+ carModel=gltf.scene;carRoot.add(carModel);carModel.updateMatrixWorld(true);
+ let b=new THREE.Box3().setFromObject(carModel),s=b.getSize(new THREE.Vector3());
+ if(s.x>s.z){carModel.rotation.y=Math.PI/2;carModel.updateMatrixWorld(true);b.setFromObject(carModel);s=b.getSize(new THREE.Vector3());}
+ const factor=4.25/Math.max(s.x,s.z);carModel.scale.multiplyScalar(factor);carModel.updateMatrixWorld(true);b.setFromObject(carModel);const c=b.getCenter(new THREE.Vector3());carModel.position.x-=c.x;carModel.position.z-=c.z;carModel.position.y-=b.min.y;
+ carModel.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});const p=track.getPointAt(.02);x=p.x;z=p.z;heading=Math.atan2(track.getTangentAt(.02).x,track.getTangentAt(.02).z);carRoot.position.set(x,0,z);carRoot.rotation.y=heading;load.style.display='none';
+},xhr=>{if(xhr.total){loadText.textContent='Model yükleniyor: %'+Math.round(xhr.loaded/xhr.total*100);}},err=>{loadText.textContent='Model yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenile.';console.error(err);});
+function animate(){requestAnimationFrame(animate);const dt=Math.min(.04,clock.getDelta());if(carModel){
+ const steerIn=(input.left?1:0)-(input.right?1:0);
+ steer+=(steerIn-steer)*Math.min(1,dt*6);
+ if(input.gas)speed+=dt*13;else speed-=dt*2.2;
+ if(input.brake)speed-=dt*19;
+ speed=Math.max(-4,Math.min(38,speed));
+ const slip=input.hand?1:0;drift+=(slip-drift)*Math.min(1,dt*4);
+ heading+=steer*dt*(.5+Math.abs(speed)*.035)*(speed<0?-1:1)*(1+drift*.65);
+ const moveHeading=heading+steer*drift*.13;
+ x+=Math.sin(moveHeading)*speed*dt;z+=Math.cos(moveHeading)*speed*dt;
+ carRoot.position.set(x,0,z);carRoot.rotation.y=heading;
+ const forward=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
+ const desired=carRoot.position.clone().addScaledVector(forward,-8.2);desired.y=4.0;
+ camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(x+forward.x*2,1.1,z+forward.z*2);
+ document.getElementById('speed').textContent=Math.round(Math.abs(speed)*3.6)+' km/sa';
+ }
+ renderer.render(scene,camera);}
+const clock=new THREE.Clock();camera.position.set(0,5,-10);animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
+})();
+</script>
+</body></html>
